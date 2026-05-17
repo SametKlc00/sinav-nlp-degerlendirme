@@ -1,0 +1,1363 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>OCR ve NLP Tabanlı Sınav Değerlendirme</title>
+
+    <link rel="icon" href="data:,">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+
+    <style>
+        :root {
+            --dark: #0f172a;
+            --dark-2: #1e293b;
+            --blue: #2563eb;
+            --blue-soft: #eff6ff;
+            --cyan: #06b6d4;
+            --green: #10b981;
+            --green-soft: #dcfce7;
+            --orange: #f97316;
+            --orange-soft: #fff7ed;
+            --red: #ef4444;
+            --red-soft: #fee2e2;
+            --muted: #64748b;
+            --border: #dbe4f0;
+            --bg: #f3f7ff;
+            --card: #ffffff;
+            --shadow: 0 18px 45px rgba(15, 23, 42, 0.10);
+            --shadow-soft: 0 8px 24px rgba(15, 23, 42, 0.07);
+            --radius: 22px;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            margin: 0;
+            font-family: "Inter", Arial, sans-serif;
+            background:
+                radial-gradient(circle at top left, rgba(37, 99, 235, 0.16), transparent 28%),
+                radial-gradient(circle at top right, rgba(16, 185, 129, 0.12), transparent 26%),
+                linear-gradient(135deg, #f8fafc 0%, var(--bg) 100%);
+            color: var(--dark);
+            min-height: 100vh;
+        }
+
+        .app {
+            width: min(1480px, 100%);
+            margin: 0 auto;
+            padding: 22px;
+        }
+
+        .topbar {
+            background: rgba(255,255,255,0.86);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(219, 228, 240, 0.95);
+            border-radius: 26px;
+            box-shadow: var(--shadow-soft);
+            padding: 16px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 18px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .brand-icon {
+            width: 52px;
+            height: 52px;
+            border-radius: 18px;
+            display: grid;
+            place-items: center;
+            background: linear-gradient(135deg, var(--blue), var(--cyan));
+            color: white;
+            font-size: 22px;
+            box-shadow: 0 14px 30px rgba(37, 99, 235, 0.25);
+        }
+
+        .brand h1 {
+            margin: 0;
+            font-size: 19px;
+            font-weight: 900;
+            letter-spacing: -0.03em;
+        }
+
+        .brand p {
+            margin: 4px 0 0;
+            font-size: 13px;
+            color: var(--muted);
+            line-height: 1.35;
+        }
+
+        .top-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 9px 13px;
+            border-radius: 999px;
+            background: var(--green-soft);
+            color: #166534;
+            border: 1px solid #bbf7d0;
+            font-weight: 800;
+            font-size: 13px;
+            white-space: nowrap;
+        }
+
+        .status-dot {
+            width: 9px;
+            height: 9px;
+            background: var(--green);
+            border-radius: 50%;
+            box-shadow: 0 0 0 6px rgba(16, 185, 129, 0.14);
+        }
+
+        .mini-note {
+            padding: 9px 13px;
+            border-radius: 999px;
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            color: var(--muted);
+            font-size: 13px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .summary-strip {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+
+        .summary-card {
+            background: rgba(255,255,255,0.88);
+            border: 1px solid rgba(219, 228, 240, 0.95);
+            box-shadow: var(--shadow-soft);
+            border-radius: 20px;
+            padding: 15px;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            min-height: 82px;
+        }
+
+        .summary-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 15px;
+            display: grid;
+            place-items: center;
+            color: white;
+            flex: 0 0 auto;
+        }
+
+        .summary-card:nth-child(1) .summary-icon {
+            background: linear-gradient(135deg, var(--blue), var(--cyan));
+        }
+
+        .summary-card:nth-child(2) .summary-icon {
+            background: linear-gradient(135deg, var(--orange), #f59e0b);
+        }
+
+        .summary-card:nth-child(3) .summary-icon {
+            background: linear-gradient(135deg, var(--green), #14b8a6);
+        }
+
+        .summary-card:nth-child(4) .summary-icon {
+            background: linear-gradient(135deg, #8b5cf6, var(--blue));
+        }
+
+        .summary-card strong {
+            display: block;
+            font-size: 14px;
+            margin-bottom: 4px;
+        }
+
+        .summary-card span {
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.35;
+        }
+
+        .shell {
+            background: rgba(255,255,255,0.78);
+            border: 1px solid rgba(219, 228, 240, 0.95);
+            border-radius: 28px;
+            box-shadow: var(--shadow);
+            overflow: hidden;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 8px;
+            padding: 12px;
+            background: linear-gradient(135deg, #f8fafc, #eef5ff);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .tab-btn {
+            border: none;
+            cursor: pointer;
+            border-radius: 16px;
+            padding: 13px 16px;
+            font-family: inherit;
+            font-weight: 900;
+            color: var(--muted);
+            background: transparent;
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            transition: 0.22s;
+        }
+
+        .tab-btn:hover {
+            color: var(--blue);
+            background: rgba(37, 99, 235, 0.07);
+        }
+
+        .tab-btn.active {
+            color: white;
+            background: linear-gradient(135deg, var(--dark), var(--dark-2));
+            box-shadow: 0 10px 22px rgba(15, 23, 42, 0.20);
+        }
+
+        .tab-panel {
+            display: none;
+            padding: 18px;
+        }
+
+        .tab-panel.active {
+            display: block;
+        }
+
+        .workspace {
+            display: grid;
+            grid-template-columns: minmax(0, 1.05fr) minmax(360px, 0.95fr);
+            gap: 18px;
+            align-items: start;
+        }
+
+        .panel-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-soft);
+            overflow: hidden;
+        }
+
+        .panel-head {
+            padding: 18px 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: flex-start;
+            gap: 13px;
+            background: #fbfdff;
+        }
+
+        .panel-head-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 15px;
+            display: grid;
+            place-items: center;
+            flex: 0 0 auto;
+            color: white;
+            background: linear-gradient(135deg, var(--blue), var(--cyan));
+        }
+
+        .panel-head-icon.orange {
+            background: linear-gradient(135deg, var(--orange), #f59e0b);
+        }
+
+        .panel-head-icon.green {
+            background: linear-gradient(135deg, var(--green), #14b8a6);
+        }
+
+        .panel-head h2 {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 900;
+            letter-spacing: -0.02em;
+        }
+
+        .panel-head p {
+            margin: 6px 0 0;
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.4;
+        }
+
+        .panel-body {
+            padding: 20px;
+        }
+
+        .hint {
+            display: flex;
+            gap: 12px;
+            padding: 13px;
+            border-radius: 18px;
+            background: var(--blue-soft);
+            border: 1px solid #bfdbfe;
+            color: #1d4ed8;
+            font-size: 13px;
+            line-height: 1.45;
+            margin-bottom: 14px;
+        }
+
+        .hint.orange {
+            background: var(--orange-soft);
+            border-color: #fed7aa;
+            color: #9a3412;
+        }
+
+        label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 15px 0 8px;
+            font-weight: 850;
+            font-size: 13px;
+            color: var(--dark);
+        }
+
+        label i {
+            color: var(--blue);
+        }
+
+        textarea,
+        input {
+            width: 100%;
+            border: 1px solid #cbd5e1;
+            border-radius: 15px;
+            padding: 12px 13px;
+            font-family: inherit;
+            font-size: 14px;
+            outline: none;
+            background: white;
+            color: var(--dark);
+            transition: 0.2s;
+        }
+
+        textarea {
+            min-height: 112px;
+            resize: vertical;
+            line-height: 1.5;
+        }
+
+        textarea[readonly] {
+            background: #f8fafc;
+            color: #475569;
+        }
+
+        input:focus,
+        textarea:focus {
+            border-color: var(--blue);
+            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
+        }
+
+        input[type="file"] {
+            cursor: pointer;
+            background: #f8fafc;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 150px;
+            gap: 12px;
+        }
+
+        .btn {
+            width: 100%;
+            border: none;
+            border-radius: 15px;
+            padding: 14px 16px;
+            margin-top: 18px;
+            color: white;
+            font-family: inherit;
+            font-weight: 900;
+            font-size: 14px;
+            cursor: pointer;
+            transition: 0.22s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 9px;
+            background: linear-gradient(135deg, var(--blue), var(--cyan));
+            box-shadow: 0 12px 25px rgba(37, 99, 235, 0.22);
+        }
+
+        .btn.orange {
+            background: linear-gradient(135deg, var(--orange), #f59e0b);
+            box-shadow: 0 12px 25px rgba(249, 115, 22, 0.23);
+        }
+
+        .btn.dark {
+            background: linear-gradient(135deg, var(--dark), var(--dark-2));
+            box-shadow: 0 12px 25px rgba(15, 23, 42, 0.24);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            filter: saturate(1.08);
+        }
+
+        .btn:disabled {
+            opacity: 0.65;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .preview {
+            display: none;
+            margin-top: 14px;
+            border-radius: 18px;
+            border: 1px solid var(--border);
+            overflow: hidden;
+            background: #f8fafc;
+        }
+
+        .preview img {
+            width: 100%;
+            max-height: 240px;
+            object-fit: contain;
+            display: block;
+        }
+
+        .empty-state {
+            min-height: 340px;
+            display: grid;
+            place-items: center;
+            text-align: center;
+            padding: 26px;
+            color: var(--muted);
+        }
+
+        .empty-state i {
+            font-size: 46px;
+            color: #94a3b8;
+            margin-bottom: 14px;
+        }
+
+        .empty-state strong {
+            display: block;
+            color: var(--dark);
+            font-size: 17px;
+            margin-bottom: 6px;
+        }
+
+        .result {
+            display: none;
+        }
+
+        .score-box {
+            display: flex;
+            gap: 14px;
+            align-items: center;
+            padding: 16px;
+            border-radius: 20px;
+            background: linear-gradient(135deg, #eff6ff, #f0fdfa);
+            border: 1px solid #bfdbfe;
+            margin-bottom: 14px;
+        }
+
+        .score-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 17px;
+            display: grid;
+            place-items: center;
+            background: linear-gradient(135deg, var(--green), var(--cyan));
+            color: white;
+            flex: 0 0 auto;
+            font-size: 20px;
+        }
+
+        .score {
+            font-size: 25px;
+            font-weight: 950;
+            letter-spacing: -0.04em;
+            line-height: 1.1;
+        }
+
+        .level {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 7px 11px;
+            border-radius: 999px;
+            background: var(--dark);
+            color: white;
+            font-size: 12px;
+            font-weight: 850;
+            margin-top: 7px;
+        }
+
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .metric {
+            border: 1px solid var(--border);
+            background: white;
+            border-radius: 17px;
+            padding: 13px;
+            min-height: 82px;
+        }
+
+        .metric span {
+            color: var(--muted);
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 11px;
+            font-weight: 850;
+            margin-bottom: 7px;
+            line-height: 1.3;
+        }
+
+        .metric strong {
+            font-size: 16px;
+            word-break: break-word;
+        }
+
+        .feedback {
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            padding: 13px;
+            border-radius: 17px;
+            line-height: 1.55;
+            margin-top: 13px;
+            font-size: 13px;
+        }
+
+        .keyword-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 7px;
+            margin-top: 9px;
+        }
+
+        .chip {
+            border-radius: 999px;
+            padding: 7px 10px;
+            font-size: 11px;
+            font-weight: 850;
+        }
+
+        .chip.ok {
+            background: var(--green-soft);
+            color: #166534;
+        }
+
+        .chip.missing {
+            background: var(--red-soft);
+            color: #991b1b;
+        }
+
+        .warning {
+            display: none;
+            gap: 10px;
+            align-items: flex-start;
+            background: var(--orange-soft);
+            border: 1px solid #fed7aa;
+            color: #9a3412;
+            padding: 12px;
+            border-radius: 16px;
+            font-size: 13px;
+            line-height: 1.45;
+            margin-bottom: 12px;
+        }
+
+        .ocr-panel {
+            display: none;
+            margin-top: 14px;
+            padding-top: 14px;
+            border-top: 1px dashed #94a3b8;
+        }
+
+        .loading {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .spinner {
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(255,255,255,0.42);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        @media (max-width: 1180px) {
+            .workspace {
+                grid-template-columns: 1fr;
+            }
+
+            .summary-strip {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 760px) {
+            .app {
+                padding: 14px;
+            }
+
+            .topbar {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .top-actions {
+                width: 100%;
+            }
+
+            .summary-strip {
+                grid-template-columns: 1fr;
+            }
+
+            .tabs {
+                flex-direction: column;
+            }
+
+            .tab-btn {
+                width: 100%;
+                justify-content: center;
+            }
+
+            .form-row,
+            .metrics {
+                grid-template-columns: 1fr;
+            }
+
+            .panel-body,
+            .panel-head {
+                padding: 16px;
+            }
+
+            .score {
+                font-size: 22px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+<div class="app">
+
+    <header class="topbar">
+        <div class="brand">
+            <div class="brand-icon">
+                <i class="fa-solid fa-graduation-cap"></i>
+            </div>
+            <div>
+                <h1>OCR ve NLP Sınav Değerlendirme Paneli</h1>
+                <p>Öğretmen kontrollü el yazısı okuma ve puan öneri sistemi</p>
+            </div>
+        </div>
+
+        <div class="top-actions">
+            <div class="mini-note">
+                <i class="fa-solid fa-shield-halved"></i>
+                Son karar öğretmende
+            </div>
+            <div class="status-pill">
+                <span class="status-dot"></span>
+                Sistem Aktif
+            </div>
+        </div>
+    </header>
+
+    <section class="summary-strip">
+        <div class="summary-card">
+            <div class="summary-icon">
+                <i class="fa-solid fa-camera"></i>
+            </div>
+            <div>
+                <strong>OCR Ön Okuma</strong>
+                <span>Fotoğraftaki el yazısı ham metne çevrilir.</span>
+            </div>
+        </div>
+
+        <div class="summary-card">
+            <div class="summary-icon">
+                <i class="fa-solid fa-pen-to-square"></i>
+            </div>
+            <div>
+                <strong>Öğretmen Kontrolü</strong>
+                <span>OCR metni kontrol edilir ve gerekirse düzeltilir.</span>
+            </div>
+        </div>
+
+        <div class="summary-card">
+            <div class="summary-icon">
+                <i class="fa-solid fa-brain"></i>
+            </div>
+            <div>
+                <strong>NLP Puanlama</strong>
+                <span>Cevap anahtarıyla anlam benzerliği ölçülür.</span>
+            </div>
+        </div>
+
+        <div class="summary-card">
+            <div class="summary-icon">
+                <i class="fa-solid fa-tags"></i>
+            </div>
+            <div>
+                <strong>Anahtar Kavram</strong>
+                <span>Bulunan ve eksik kavramlar ayrı gösterilir.</span>
+            </div>
+        </div>
+    </section>
+
+    <main class="shell">
+        <nav class="tabs">
+            <button class="tab-btn active" onclick="switchTab('textTab', this)">
+                <i class="fa-solid fa-keyboard"></i>
+                Metin Değerlendirme
+            </button>
+
+            <button class="tab-btn" onclick="switchTab('ocrTab', this)">
+                <i class="fa-solid fa-camera-retro"></i>
+                Fotoğraftan OCR
+            </button>
+        </nav>
+
+        <section id="textTab" class="tab-panel active">
+            <div class="workspace">
+                <div class="panel-card">
+                    <div class="panel-head">
+                        <div class="panel-head-icon">
+                            <i class="fa-solid fa-keyboard"></i>
+                        </div>
+                        <div>
+                            <h2>Metin Cevabı Değerlendir</h2>
+                            <p>Öğrenci cevabı dijital metin halindeyse doğrudan NLP puanlama yapılır.</p>
+                        </div>
+                    </div>
+
+                    <div class="panel-body">
+                        <div class="hint">
+                            <i class="fa-solid fa-circle-info"></i>
+                            <div>
+                                Bu bölüm OCR kullanmaz. Girilen öğrenci cevabı doğrudan cevap anahtarıyla karşılaştırılır.
+                            </div>
+                        </div>
+
+                        <label for="answerKeyText">
+                            <i class="fa-solid fa-book-open"></i>
+                            Cevap Anahtarı
+                        </label>
+                        <textarea id="answerKeyText">Fotosentez, bitkilerin ışık enerjisini kullanarak su ve karbondioksitten besin ve oksijen üretmesidir.</textarea>
+
+                        <label for="studentAnswerText">
+                            <i class="fa-solid fa-user-graduate"></i>
+                            Öğrenci Cevabı
+                        </label>
+                        <textarea id="studentAnswerText">Bitkiler güneş ışığını kullanarak su ve karbondioksitten besin üretir, bu olaya fotosentez denir.</textarea>
+
+                        <div class="form-row">
+                            <div>
+                                <label for="keywordsText">
+                                    <i class="fa-solid fa-tags"></i>
+                                    Anahtar Kavramlar
+                                </label>
+                                <input id="keywordsText" value="fotosentez, ışık, güneş, su, karbondioksit, besin, oksijen">
+                            </div>
+
+                            <div>
+                                <label for="maxPointText">
+                                    <i class="fa-solid fa-star"></i>
+                                    Maksimum Puan
+                                </label>
+                                <input id="maxPointText" type="number" value="100">
+                            </div>
+                        </div>
+
+                        <button class="btn" id="textButton" onclick="evaluateText()">
+                            <i class="fa-solid fa-bolt"></i>
+                            Metin Cevabı Değerlendir
+                        </button>
+                    </div>
+                </div>
+
+                <div class="panel-card">
+                    <div class="panel-head">
+                        <div class="panel-head-icon green">
+                            <i class="fa-solid fa-chart-simple"></i>
+                        </div>
+                        <div>
+                            <h2>Değerlendirme Sonucu</h2>
+                            <p>Puan, benzerlik ve anahtar kavram analizi burada gösterilir.</p>
+                        </div>
+                    </div>
+
+                    <div class="panel-body">
+                        <div id="textEmptyState" class="empty-state">
+                            <div>
+                                <i class="fa-solid fa-clipboard-check"></i>
+                                <strong>Henüz değerlendirme yapılmadı</strong>
+                                <span>Sol taraftaki formu doldurup değerlendirme başlat.</span>
+                            </div>
+                        </div>
+
+                        <div id="resultTextBox" class="result">
+                            <div class="score-box">
+                                <div class="score-icon">
+                                    <i class="fa-solid fa-award"></i>
+                                </div>
+                                <div>
+                                    <div class="score" id="scoreText">-</div>
+                                    <div class="level" id="levelText">-</div>
+                                </div>
+                            </div>
+
+                            <div class="metrics">
+                                <div class="metric">
+                                    <span><i class="fa-solid fa-brain"></i> Anlamsal Benzerlik</span>
+                                    <strong id="semanticText">-</strong>
+                                </div>
+
+                                <div class="metric">
+                                    <span><i class="fa-solid fa-key"></i> Anahtar Kavram</span>
+                                    <strong id="keywordText">-</strong>
+                                </div>
+
+                                <div class="metric">
+                                    <span><i class="fa-solid fa-percent"></i> Final Oran</span>
+                                    <strong id="ratioText">-</strong>
+                                </div>
+                            </div>
+
+                            <div class="feedback" id="feedbackText">-</div>
+
+                            <div class="keyword-list" id="matchedTextKeywords"></div>
+                            <div class="keyword-list" id="missingTextKeywords"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="ocrTab" class="tab-panel">
+            <div class="workspace">
+                <div class="panel-card">
+                    <div class="panel-head">
+                        <div class="panel-head-icon orange">
+                            <i class="fa-solid fa-camera"></i>
+                        </div>
+                        <div>
+                            <h2>Fotoğraftan OCR Ön Okuma</h2>
+                            <p>Fotoğraf OCR ile okunur. Kesin puanlama için öğretmen metni kontrol eder.</p>
+                        </div>
+                    </div>
+
+                    <div class="panel-body">
+                        <div class="hint orange">
+                            <i class="fa-solid fa-lightbulb"></i>
+                            <div>
+                                En iyi sonuç için sadece öğrenci cevabı alanını yükle. OCR hatalıysa metni düzeltip
+                                “Kontrol Edilmiş Metni Puanla” butonuna bas.
+                            </div>
+                        </div>
+
+                        <label for="answerKeyImage">
+                            <i class="fa-solid fa-book-open-reader"></i>
+                            Cevap Anahtarı
+                        </label>
+                        <textarea id="answerKeyImage">Fotosentez, bitkilerin ışık enerjisini kullanarak su ve karbondioksitten besin ve oksijen üretmesidir.</textarea>
+
+                        <label for="imageFile">
+                            <i class="fa-solid fa-upload"></i>
+                            Öğrenci Cevabı Fotoğrafı
+                        </label>
+                        <input id="imageFile" type="file" accept="image/png, image/jpeg, image/jpg" onchange="previewImage()">
+
+                        <div id="imagePreview" class="preview">
+                            <img id="previewImg" alt="Yüklenen cevap fotoğrafı">
+                        </div>
+
+                        <div class="form-row">
+                            <div>
+                                <label for="keywordsImage">
+                                    <i class="fa-solid fa-tags"></i>
+                                    Anahtar Kavramlar
+                                </label>
+                                <input id="keywordsImage" value="fotosentez, ışık, güneş, su, karbondioksit, besin, oksijen">
+                            </div>
+
+                            <div>
+                                <label for="maxPointImage">
+                                    <i class="fa-solid fa-star"></i>
+                                    Maksimum Puan
+                                </label>
+                                <input id="maxPointImage" type="number" value="100">
+                            </div>
+                        </div>
+
+                        <button class="btn orange" id="imageButton" onclick="runOCROnly()">
+                            <i class="fa-solid fa-camera-retro"></i>
+                            OCR Ön Okuma Yap
+                        </button>
+                    </div>
+                </div>
+
+                <div class="panel-card">
+                    <div class="panel-head">
+                        <div class="panel-head-icon green">
+                            <i class="fa-solid fa-magnifying-glass-chart"></i>
+                        </div>
+                        <div>
+                            <h2>OCR ve Puanlama Paneli</h2>
+                            <p>Önce OCR sonucu, ardından öğretmen onaylı puanlama burada görünür.</p>
+                        </div>
+                    </div>
+
+                    <div class="panel-body">
+                        <div id="ocrEmptyState" class="empty-state">
+                            <div>
+                                <i class="fa-solid fa-image"></i>
+                                <strong>Henüz OCR ön okuma yapılmadı</strong>
+                                <span>Sol taraftan fotoğraf yükleyip OCR işlemini başlat.</span>
+                            </div>
+                        </div>
+
+                        <div id="ocrResultBox" class="result">
+                            <div class="score-box">
+                                <div class="score-icon">
+                                    <i class="fa-solid fa-eye"></i>
+                                </div>
+                                <div>
+                                    <div class="score">OCR Ön Okuma Tamamlandı</div>
+                                    <div class="level">Öğretmen kontrolü gerekli</div>
+                                </div>
+                            </div>
+
+                            <div id="ocrWarning" class="warning">
+                                <i class="fa-solid fa-triangle-exclamation"></i>
+                                <span></span>
+                            </div>
+
+                            <div class="metrics">
+                                <div class="metric">
+                                    <span><i class="fa-solid fa-eye"></i> OCR Güven</span>
+                                    <strong id="ocrConfidence">-</strong>
+                                </div>
+
+                                <div class="metric">
+                                    <span><i class="fa-solid fa-camera"></i> Fotoğraf Kalitesi</span>
+                                    <strong id="imageQualityScore">-</strong>
+                                </div>
+
+                                <div class="metric">
+                                    <span><i class="fa-solid fa-ranking-star"></i> Kalite Seviyesi</span>
+                                    <strong id="qualityLevel">-</strong>
+                                </div>
+                            </div>
+
+                            <div class="metrics">
+                                <div class="metric">
+                                    <span><i class="fa-solid fa-sun"></i> Işık</span>
+                                    <strong id="brightnessScore">-</strong>
+                                </div>
+
+                                <div class="metric">
+                                    <span><i class="fa-solid fa-wand-magic-sparkles"></i> Netlik</span>
+                                    <strong id="blurScore">-</strong>
+                                </div>
+
+                                <div class="metric">
+                                    <span><i class="fa-solid fa-circle-half-stroke"></i> Kontrast</span>
+                                    <strong id="contrastScore">-</strong>
+                                </div>
+                            </div>
+
+                            <div class="ocr-panel" id="ocrPanel">
+                                <label for="ocrRawText">
+                                    <i class="fa-solid fa-file-lines"></i>
+                                    Ham OCR Metni
+                                </label>
+                                <textarea id="ocrRawText" readonly></textarea>
+
+                                <label for="ocrEditableText">
+                                    <i class="fa-solid fa-pen-to-square"></i>
+                                    Öğretmen Kontrolündeki Metin
+                                </label>
+                                <textarea id="ocrEditableText" placeholder="OCR sonucunu kontrol edip gerekirse düzeltin."></textarea>
+
+                                <button class="btn dark" onclick="evaluateCorrectedOCR()">
+                                    <i class="fa-solid fa-check-double"></i>
+                                    Kontrol Edilmiş Metni Puanla
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="imageFinalResultBox" class="result" style="margin-top: 14px;">
+                            <div class="score-box">
+                                <div class="score-icon">
+                                    <i class="fa-solid fa-award"></i>
+                                </div>
+                                <div>
+                                    <div class="score" id="scoreImage">-</div>
+                                    <div class="level" id="levelImage">-</div>
+                                </div>
+                            </div>
+
+                            <div class="metrics">
+                                <div class="metric">
+                                    <span><i class="fa-solid fa-brain"></i> Anlamsal Benzerlik</span>
+                                    <strong id="semanticImage">-</strong>
+                                </div>
+
+                                <div class="metric">
+                                    <span><i class="fa-solid fa-key"></i> Anahtar Kavram</span>
+                                    <strong id="keywordImage">-</strong>
+                                </div>
+
+                                <div class="metric">
+                                    <span><i class="fa-solid fa-percent"></i> Final Oran</span>
+                                    <strong id="ratioImage">-</strong>
+                                </div>
+                            </div>
+
+                            <div class="feedback" id="feedbackImage">-</div>
+
+                            <div class="keyword-list" id="matchedImageKeywords"></div>
+                            <div class="keyword-list" id="missingImageKeywords"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<script>
+    function switchTab(tabId, button) {
+        document.querySelectorAll(".tab-panel").forEach(panel => {
+            panel.classList.remove("active");
+        });
+
+        document.querySelectorAll(".tab-btn").forEach(btn => {
+            btn.classList.remove("active");
+        });
+
+        document.getElementById(tabId).classList.add("active");
+        button.classList.add("active");
+    }
+
+    function parseKeywords(raw) {
+        return raw
+            .split(",")
+            .map(item => item.trim())
+            .filter(item => item.length > 0);
+    }
+
+    function formatNumber(value) {
+        if (value === undefined || value === null || isNaN(value)) {
+            return "-";
+        }
+
+        return Number(value).toFixed(4);
+    }
+
+    function setButtonLoading(buttonId, isLoading, loadingText, normalHtml) {
+        const button = document.getElementById(buttonId);
+
+        if (isLoading) {
+            button.disabled = true;
+            button.innerHTML = `<span class="loading"><span class="spinner"></span>${loadingText}</span>`;
+        } else {
+            button.disabled = false;
+            button.innerHTML = normalHtml;
+        }
+    }
+
+    function previewImage() {
+        const fileInput = document.getElementById("imageFile");
+        const file = fileInput.files[0];
+        const preview = document.getElementById("imagePreview");
+        const previewImg = document.getElementById("previewImg");
+
+        if (!file) {
+            preview.style.display = "none";
+            previewImg.src = "";
+            return;
+        }
+
+        previewImg.src = URL.createObjectURL(file);
+        preview.style.display = "block";
+    }
+
+    function renderKeywordChips(containerId, title, keywords, type) {
+        const container = document.getElementById(containerId);
+        container.innerHTML = "";
+
+        if (!keywords || keywords.length === 0) {
+            return;
+        }
+
+        const titleChip = document.createElement("span");
+        titleChip.className = "chip " + type;
+        titleChip.innerText = title;
+        container.appendChild(titleChip);
+
+        keywords.forEach(keyword => {
+            const chip = document.createElement("span");
+            chip.className = "chip " + type;
+            chip.innerText = keyword;
+            container.appendChild(chip);
+        });
+    }
+
+    function updateTextResult(data) {
+        document.getElementById("textEmptyState").style.display = "none";
+        document.getElementById("resultTextBox").style.display = "block";
+
+        document.getElementById("scoreText").innerText =
+            "Önerilen Puan: " + data.suggested_point + " / " + data.max_point;
+
+        document.getElementById("levelText").innerHTML =
+            `<i class="fa-solid fa-circle-check"></i> ${data.level}`;
+
+        document.getElementById("semanticText").innerText = formatNumber(data.semantic_similarity);
+        document.getElementById("keywordText").innerText = formatNumber(data.keyword_score);
+        document.getElementById("ratioText").innerText = formatNumber(data.final_ratio);
+
+        document.getElementById("feedbackText").innerText = data.teacher_feedback || "-";
+
+        renderKeywordChips("matchedTextKeywords", "Bulunan:", data.matched_keywords, "ok");
+        renderKeywordChips("missingTextKeywords", "Eksik:", data.missing_keywords, "missing");
+    }
+
+    function updateOCRResult(data) {
+        document.getElementById("ocrEmptyState").style.display = "none";
+        document.getElementById("ocrResultBox").style.display = "block";
+        document.getElementById("ocrPanel").style.display = "block";
+        document.getElementById("imageFinalResultBox").style.display = "none";
+
+        document.getElementById("ocrConfidence").innerText = formatNumber(data.ocr_confidence);
+
+        document.getElementById("imageQualityScore").innerText =
+            data.image_quality_score !== undefined ? data.image_quality_score + " / 100" : "-";
+
+        document.getElementById("qualityLevel").innerText = data.quality_level || "-";
+
+        document.getElementById("brightnessScore").innerText =
+            data.brightness_score !== undefined ? data.brightness_score + " / 100" : "-";
+
+        document.getElementById("blurScore").innerText =
+            data.blur_score !== undefined ? data.blur_score + " / 100" : "-";
+
+        document.getElementById("contrastScore").innerText =
+            data.contrast_score !== undefined ? data.contrast_score + " / 100" : "-";
+
+        document.getElementById("ocrRawText").value = data.ocr_raw_text || "";
+        document.getElementById("ocrEditableText").value = data.ocr_text || "";
+
+        const warningBox = document.getElementById("ocrWarning");
+
+        if (data.ocr_warning && data.ocr_warning.length > 0) {
+            warningBox.style.display = "flex";
+            warningBox.querySelector("span").innerText = data.ocr_warning;
+        } else {
+            warningBox.style.display = "none";
+            warningBox.querySelector("span").innerText = "";
+        }
+    }
+
+    function updateImageFinalResult(data) {
+        document.getElementById("imageFinalResultBox").style.display = "block";
+
+        document.getElementById("scoreImage").innerText =
+            "Önerilen Puan: " + data.suggested_point + " / " + data.max_point;
+
+        document.getElementById("levelImage").innerHTML =
+            `<i class="fa-solid fa-circle-check"></i> ${data.level}`;
+
+        document.getElementById("semanticImage").innerText = formatNumber(data.semantic_similarity);
+        document.getElementById("keywordImage").innerText = formatNumber(data.keyword_score);
+        document.getElementById("ratioImage").innerText = formatNumber(data.final_ratio);
+
+        document.getElementById("feedbackImage").innerText = data.teacher_feedback || "-";
+
+        renderKeywordChips("matchedImageKeywords", "Bulunan:", data.matched_keywords, "ok");
+        renderKeywordChips("missingImageKeywords", "Eksik:", data.missing_keywords, "missing");
+    }
+
+    async function evaluateText() {
+        const answerKey = document.getElementById("answerKeyText").value;
+        const studentAnswer = document.getElementById("studentAnswerText").value;
+        const keywords = parseKeywords(document.getElementById("keywordsText").value);
+        const maxPoint = parseFloat(document.getElementById("maxPointText").value);
+
+        setButtonLoading(
+            "textButton",
+            true,
+            "Değerlendiriliyor...",
+            `<i class="fa-solid fa-bolt"></i> Metin Cevabı Değerlendir`
+        );
+
+        try {
+            const response = await fetch("/evaluate", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    answer_key: answerKey,
+                    student_answer: studentAnswer,
+                    keywords: keywords,
+                    max_point: maxPoint
+                })
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                alert("Değerlendirme hatası: " + JSON.stringify(data));
+                return;
+            }
+
+            updateTextResult(data);
+
+        } catch (error) {
+            console.error(error);
+            alert("Metin değerlendirme isteği başlatılamadı.");
+        } finally {
+            setButtonLoading(
+                "textButton",
+                false,
+                "",
+                `<i class="fa-solid fa-bolt"></i> Metin Cevabı Değerlendir`
+            );
+        }
+    }
+
+    async function runOCROnly() {
+        const fileInput = document.getElementById("imageFile");
+        const file = fileInput.files[0];
+
+        if (!file) {
+            alert("Lütfen bir cevap fotoğrafı seç.");
+            return;
+        }
+
+        const answerKey = document.getElementById("answerKeyImage").value;
+        const keywords = document.getElementById("keywordsImage").value;
+        const maxPoint = document.getElementById("maxPointImage").value;
+
+        const formData = new FormData();
+        formData.append("image", file);
+        formData.append("answer_key", answerKey);
+        formData.append("keywords", keywords);
+        formData.append("max_point", maxPoint);
+
+        setButtonLoading(
+            "imageButton",
+            true,
+            "OCR okunuyor...",
+            `<i class="fa-solid fa-camera-retro"></i> OCR Ön Okuma Yap`
+        );
+
+        try {
+            const response = await fetch("/evaluate-image", {
+                method: "POST",
+                body: formData
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                alert("OCR hatası: " + JSON.stringify(data));
+                return;
+            }
+
+            updateOCRResult(data);
+
+        } catch (error) {
+            console.error(error);
+            alert("OCR isteği başlatılamadı.");
+        } finally {
+            setButtonLoading(
+                "imageButton",
+                false,
+                "",
+                `<i class="fa-solid fa-camera-retro"></i> OCR Ön Okuma Yap`
+            );
+        }
+    }
+
+    async function evaluateCorrectedOCR() {
+        const answerKey = document.getElementById("answerKeyImage").value;
+        const correctedText = document.getElementById("ocrEditableText").value;
+        const keywords = parseKeywords(document.getElementById("keywordsImage").value);
+        const maxPoint = parseFloat(document.getElementById("maxPointImage").value);
+
+        if (!correctedText.trim()) {
+            alert("Kontrol edilmiş metin boş olamaz.");
+            return;
+        }
+
+        try {
+            const response = await fetch("/evaluate", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    answer_key: answerKey,
+                    student_answer: correctedText,
+                    keywords: keywords,
+                    max_point: maxPoint
+                })
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                alert("Puanlama hatası: " + JSON.stringify(data));
+                return;
+            }
+
+            updateImageFinalResult(data);
+
+        } catch (error) {
+            console.error(error);
+            alert("Kontrol edilmiş metin değerlendirilemedi.");
+        }
+    }
+</script>
+</body>
+</html>
